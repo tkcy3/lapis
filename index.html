@@ -295,8 +295,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.11.4';
+const VER='0.11.5';
 const CHANGES=[
+  ['0.11.5','2026-11-29',['🎯 星の数字が円のまん中からずれて見えていたのを直しました。端末の文字の形を実際に測って、上下左右のまん中にそろえます']],
   ['0.11.4','2026-11-29',['📝 プレイ記録の送信の同意に、新しいゲーム「PHOTON」の内容を加えました']],
   ['0.11.3','2026-11-28',['📝 プレイ記録の送信の同意を、すべてのゲームで同じ画面・同じ内容にそろえました']],
   ['0.11.2','2026-11-25',['🧩 下の加護のアイコンが縦一列に並んで伸びていたのを、小さくして2×2にまとめました(望遠鏡でNEXTが2つ、ポケットでKEEPが2つになったとき、まん中の幅が足りなくなっていました)']],
@@ -524,6 +525,13 @@ function corona(c,x,y,r,col,spread,seed,t,a0){
 function satPath(c,x,y,r,tilt,col,front){c.save();c.translate(x,y);c.rotate(tilt);c.lineWidth=Math.max(.8,r*.022);c.strokeStyle=rgba(col,.22);c.beginPath();c.ellipse(0,0,r*1.5,r*.42,0,front?0:Math.PI,front?Math.PI:TAU);c.stroke();c.restore()}
 function satDot(c,x,y,r,tilt,ph,col,front){const sn=Math.sin(ph);if((sn>=0)!==front)return;const ex=Math.cos(ph)*r*1.5,ey=sn*r*.42,ct=Math.cos(tilt),st=Math.sin(tilt);const px=x+ex*ct-ey*st,py=y+ex*st+ey*ct,rr=Math.max(2.4,r*.15),g=c.createRadialGradient(px,py,0,px,py,rr);g.addColorStop(0,rgba(col,.85));g.addColorStop(.3,rgba(col,.38));g.addColorStop(1,rgba(col,0));c.fillStyle=g;c.beginPath();c.arc(px,py,rr,0,TAU);c.fill()}
 function sats(o,v){if(bodyOf(v)[0]==='環のある惑星')return 2;if(!o||o.id==null)return 0;const h=hr(o.id,97);return h<.06?2:h<.24?1:0}
+const NUMBOX={};
+function numBox(c,s,fs){   // 数字の字形の外枠(フォントの大きさ1あたり)を覚えておく
+  const k=s+'|'+c.font.replace(/[\d.]+px/,'');let b=NUMBOX[k];
+  if(!b){const f=c.font;c.font=f.replace(/[\d.]+px/,'100px');const t=c.measureText(s);c.font=f;
+    b=NUMBOX[k]=(t.actualBoundingBoxAscent!=null)?{l:-t.actualBoundingBoxLeft/100,w:(t.actualBoundingBoxLeft+t.actualBoundingBoxRight)/100,a:t.actualBoundingBoxAscent/100,h:(t.actualBoundingBoxAscent+t.actualBoundingBoxDescent)/100}:{l:0,w:t.width/100,a:.72,h:.72};
+    if(document.fonts&&document.fonts.status!=='loaded')delete NUMBOX[k]}   // 文字の読み込みが終わるまでは覚えない
+  return{l:b.l*fs,w:b.w*fs,a:b.a*fs,h:b.h*fs}}
 function drawBody(c,x,y,r,v,t,o,noNum){
   t=t||0;const b=bodyOf(v),k=b[1],col=b[2],cor=corOf(v),g=Math.floor((v-1)/BODIES.length);
   const seed=o&&o.id!=null?hr(o.id,31):hr(v,31),ns=sats(o,v),tilt=-.35+(seed-.5)*.5,spd=t/(2600+seed*1300);
@@ -536,8 +544,9 @@ function drawBody(c,x,y,r,v,t,o,noNum){
   if(ns){satPath(c,x,y,r,tilt,cor,true);for(let i=0;i<ns;i++)satDot(c,x,y,r,tilt,spd+i*Math.PI*.9,tint(cor,.5),true)}
   if(noNum){c.restore();return}
   const s=String(v),fs=r*(s.length>1?.76:.92),dark=lum(col)>.42;
-  c.font=`800 ${fs}px ${FONT}`;c.textAlign='center';c.textBaseline='middle';
-  c.fillStyle=dark?'#1b1f3a':'#ffffff';c.fillText(s,x,y+fs*.05);
+  c.font=`800 ${fs}px ${FONT}`;c.textAlign='left';c.textBaseline='alphabetic';
+  const m=numBox(c,s,fs);   // 数字の実際の形の大きさで、円のまん中にそろえる(フォントや端末で上下左右にずれないように)
+  c.fillStyle=dark?'#1b1f3a':'#ffffff';c.fillText(s,x-m.l-m.w/2,y+m.a-m.h/2);
   c.restore();
 }
 /* ＋＝彗星: 光る小さな核と、進む向きと反対へ流れる短い尾。黒い＋＝暗黒彗星 */
