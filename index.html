@@ -352,8 +352,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.11.7';
+const VER='0.11.8';
 const CHANGES=[
+  ['0.11.8','2026-11-30',['📲 iPhoneで「ホーム画面に追加」の案内を、開いているブラウザ（Safari・Chromeなど）に合わせて出すようにしました']],
   ['0.11.7','2026-11-30',['📶 電波がなくても遊べるようにしました（つながりにくい場所でもすぐ始まる・オフライン中のプレイ記録はつながったときに送る）']],
   ['0.11.6','2026-11-30',['📝 プレイ記録の送信の同意に「ホーム画面に追加して遊んでいるか」を加え、内容を確かめ直していただくようにしました']],
   ['0.11.5','2026-11-29',['🎯 星の数字が円のまん中からずれて見えていたのを直しました。端末の文字の形を実際に測って、上下左右のまん中にそろえます']],
@@ -1223,8 +1224,17 @@ if(/github\.io$/.test(location.hostname))$('#tPortal').classList.remove('hidden'
 /* ---------- ホーム画面に追加(KROPKI・Dungeon Chainと同じ) ---------- */
 let A2H=null,INSTALLED=false;
 function canInstall(){return/github\.io$/.test(location.hostname)||location.protocol==='https:'&&!/claude|anthropic|claudeusercontent/.test(location.hostname)}
+function a2hIos(sep,pa){var u=navigator.userAgent,pad=/iPad/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),v=+((u.match(/Version\/(\d+)/)||[])[1]||0),c,n,s='⬆️ 共有',h='➕ ホーム画面に追加';
+  /* iPhoneのボタンの場所はブラウザと表示の設定で変わるので、開いているブラウザに合わせて案内する */
+  if(/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/.test(u)||!/Safari\//.test(u)){c=['🧭 Safariで開く'];n='アプリの中で開いたページは追加できません。⋯ などから Safari か Chrome で開き直してください';}
+  else if(/CriOS/.test(u)){c=[s,h];n='Chromeは、アドレスバーの右の ⬆️ から';}
+  else if(/EdgiOS|FxiOS/.test(u)){c=[s,h];n='ブラウザの ⬆️（共有）から';}
+  else if(pad){c=[s,h];n='Safariの上の ⬆️ から';}
+  else if(v>=26){c=['⋯',s,h];n='Safariの右下の ⋯ から<br>⬆️ が見えていれば、⬆️ からでもOK';}
+  else{c=[s,h];n='Safariの下の ⬆️ から';}
+  return '<div class="a2h"><b>'+c.join('</b>'+sep+'<b>')+'</b></div><p'+pa+'>'+n+'</p>';}
 function isIos(){return/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function instSteps(){return isIos()?'<div class="a2h"><b>⬆️ 共有</b><i>›</i><b>➕ ホーム画面に追加</b></div><p class="a2note">Safariの下の ⬆️ から</p>':'<div class="a2h"><b>⋮</b><i>›</i><b>📲 ホーム画面に追加</b></div><p class="a2note">Chromeの右上 ⋮ から</p>'}
+function instSteps(){return isIos()?a2hIos('<i>›</i>',' class="a2note"'):'<div class="a2h"><b>⋮</b><i>›</i><b>📲 ホーム画面に追加</b></div><p class="a2note">Chromeの右上 ⋮ から</p>'}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();A2H=e});
 addEventListener('appinstalled',()=>{A2H=null;ST.a2h=1;store('lapis_st',ST);instDone();refreshTitle()});
 try{navigator.getInstalledRelatedApps&&navigator.getInstalledRelatedApps().then(a=>{INSTALLED=a.length>0}).catch(()=>{})}catch(e){}
