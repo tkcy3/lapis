@@ -352,8 +352,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.11.10';
+const VER='0.11.11';
 const CHANGES=[
+  ['0.11.11','2026-12-06',['🎧 2周目から入る小さなビートのうち、8分ごとに鳴っていた高い「チッ」という音をやめました(パチパチに聞こえていました)。ほかのノイズの音も、鳴りはじめをなめらかにしてプチッとならないようにしました']],
   ['0.11.10','2026-12-06',['🎵 メニュー（設定）ボタンのすぐ左に♪ボタンを置きました。1回押すとBGMだけ消え、もう1回で元の音量に戻ります（ポッドキャストなどを聞きながら遊ぶときに）']],
   ['0.11.9','2026-12-06',['🎵 BGMを、しゃろうさんへのリスペクトをこめて手直ししました（メロディはそのまま）。6小節目の和音を切ない響きに、2周目からはサイン波の歌うようなリードと、跳ねる小さなLo-fiビート。テープの音のゆらぎも。危ないときはキックが抜けて心音が聞こえます','🎼 設定の「曲」で、元の曲にも切りかえられます']],
   ['0.11.8','2026-11-30',['📲 iPhoneで「ホーム画面に追加」の案内を、開いているブラウザ（Safari・Chromeなど）に合わせて出すようにしました']],
@@ -1325,7 +1326,7 @@ function bGlass(m,t,v){const o=AC.createOscillator(),o2=AC.createOscillator(),g=
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.028*v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+3.2);
   g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(.004*v,t+.01);g2.gain.exponentialRampToValueAtTime(.0001,t+.8);
   o.connect(g);o2.connect(g2);g.connect(pan);g2.connect(pan);pan.connect(AU.bus);auSend(pan,1.1);[o,o2].forEach(x=>{x.start(t);x.stop(t+3.3)})}
-function auWow(o){if(!AU.wow){const s=AC.createGain();[[.5,6],[.18,4]].forEach(([f,d])=>{const l=AC.createOscillator(),g=AC.createGain();l.frequency.value=f;g.gain.value=d;l.connect(g);g.connect(s);l.start()});AU.wow=s}try{AU.wow.connect(o.detune)}catch(e){}}   // テープの音程のゆらぎ
+function auWow(o){if(!AU.wow){const s=AC.createGain();[[.5,6],[.18,4]].forEach(([f,d])=>{const l=AC.createOscillator(),g=AC.createGain();l.frequency.value=f;g.gain.value=d;l.connect(g);g.connect(s);l.start()});AU.wow=s}try{AU.wow.connect(o.detune);o.addEventListener('ended',()=>{try{AU.wow.disconnect(o.detune)}catch(e){}})}catch(e){}}   // 鳴り終わった音からはゆらぎをはずす(つなぎっぱなしにしない)   // テープの音程のゆらぎ
 function bSing(m,t,d){   // サイン波の歌うリード: 少ししゃくり上げて入り、のばすと後からビブラート
   const f=mtof(m),o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain(),v=AC.createOscillator(),vg=AC.createGain();o.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=.12;
   const sc=Math.random()<.5?-70:-25;[o,o2].forEach(x=>{x.detune.setValueAtTime(sc,t);x.detune.linearRampToValueAtTime(0,t+.08);auWow(x)});
@@ -1333,7 +1334,7 @@ function bSing(m,t,d){   // サイン波の歌うリード: 少ししゃくり�
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.038,t+.04);g.gain.setValueAtTime(.038,t+d*.75);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g);o2.connect(g2);g2.connect(g);g.connect(AU.bus);auSend(g,.35);[o,o2,v].forEach(x=>{x.start(t);x.stop(t+d+.05)})}
 function bNoise(t,d,v,type,f,q){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();if(!AU.nb){const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;AU.nb=b}
-  s.buffer=AU.nb;fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(AU.bus);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
+  s.buffer=AU.nb;fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl)   /* 立ち上がりを4msなめらかに(プチッとならないように) */;fl.connect(g);g.connect(AU.bus);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
 function bKick(t,v){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(100,t);o.frequency.exponentialRampToValueAtTime(44,t+.26);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.085*v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);g.connect(AU.bus);o.start(t);o.stop(t+.32)}
 function bgmStep(i,t){bgmMode();
   const bar=i>>3,pos=i&7,[root,v]=BGM_CH[bar],beat=BGM_STEP*2,barLen=beat*4;
@@ -1346,8 +1347,7 @@ function bgmStep(i,t){bgmMode();
   // 跳ねる小さなLo-fiビート(2周目から)。危ないときと、終わりの音でゆるめるあいだはキックを抜く
   if(!SET.bgmOld&&AU.loop>=1&&!AU.rit){const tt=t+((pos&1)?BGM_STEP*.2:0),calm=(AU.muf||5200)>=5200;
     if(calm&&(pos===0||pos===3))bKick(tt,pos?.7:1);
-    if(pos===2||pos===6)bNoise(tt,.12,.022,'bandpass',1900,.8);
-    bNoise(tt,.03,(pos&1)?.007:.011,'highpass',7000)}
+    if(pos===2||pos===6)bNoise(tt,.12,.022,'bandpass',1900,.8);}   // 8分ごとの「チッ」(高い音のノイズ)は、パチパチに聞こえるのでやめた(v0.11.11、ユーザー指摘)
 }
 function bgmSched(){if(!AC||AU.hold)return;auOut();while(AU.next<AC.currentTime+.3){bgmStep(AU.step,AU.next);AU.step=(AU.step+1)%64;if(!AU.step)AU.loop++;
   if(AU.rit){AU.next+=BGM_STEP*(1+.07*AU.rit.n);if(++AU.rit.n>=AU.rit.max){AU.rit=null;AU.hold=true;break}}else AU.next+=BGM_STEP}}   // AU.rit: 終わりの音でテンポをゆるめ、決めた数だけ鳴らして止める
