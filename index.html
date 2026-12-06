@@ -1159,8 +1159,8 @@ function verUnseen(){
   return true;
 }
 function showChangelog(back){
-  // 6本共通の見せ方: 日付ごとにまとめ、いちばん新しい日はぜんぶ開いて、それより前の日はたたむ
-  const days=[];CHANGES.forEach(c=>{let g=days.find(x=>x.d===c[1]);if(!g){g={d:c[1],items:[]};days.push(g)}g.items=g.items.concat(c[2])});const top=days.shift();
+  // 6本＋ポータル共通の見せ方: いちばん新しい更新だけ開いて見せ、それより前(同じ日のほかの更新も)は日付ごとにたたむ
+  const top={d:CHANGES[0][1],items:CHANGES[0][2]},days=[];CHANGES.slice(1).forEach(c=>{let g=days.find(x=>x.d===c[1]);if(!g){g={d:c[1],items:[]};days.push(g)}g.items=g.items.concat(c[2])});
   const ul=it=>`<ul>${it.map(x=>`<li>${x}</li>`).join('')}</ul>`,dt=d=>d.slice(5).replace('-','/');
   open(`<h2>📋 更新内容</h2><p><span class="chip">v${VER}</span></p><div class="log chg"><h3>✨ ${dt(top.d)}</h3>${ul(top.items)}${days.map(g=>`<details><summary>${dt(g.d)}</summary>${ul(g.items)}</details>`).join('')}</div><button class="btn" id="uB">戻る</button>`);
   ST.seenVer=VER;store('lapis_st',ST);refreshTitle();
