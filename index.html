@@ -107,7 +107,7 @@ body.onTitle #app{visibility:hidden}
 #ovr .chl,.ovr .chl{color:#d8bd6a;letter-spacing:.2em}
 #chap.on{animation:chap 3.4s ease forwards}
 @keyframes chap{0%{opacity:0;transform:translateY(8px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
-.chg h3{font-size:15px;margin:10px 0 4px;color:#e0bd6a;text-align:left}.chg details{margin:0 0 4px;text-align:left}.chg summary{font-size:14px;color:var(--sub);padding:8px 0;cursor:pointer}
+.chg h3{font-size:16px;margin:12px 0 4px;color:#e0bd6a;text-align:left}.chg details{margin:0 0 4px;text-align:left}.chg summary{font-size:15px;color:var(--sub);padding:8px 0;cursor:pointer}
 #ver{margin-top:6px;background:none;border:0;color:var(--sub);font:500 14px var(--f);padding:6px 10px;min-height:36px}
 #ver.new{color:#e0bd6a;font-weight:800}
 .tBest{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:15px;min-height:40px;line-height:1.45;text-align:left}.tBest span{white-space:nowrap}
@@ -1159,10 +1159,10 @@ function verUnseen(){
   return true;
 }
 function showChangelog(back){
-  // KROPKI・Dungeon Chainと同じ: いちばん新しい更新だけ開いて見せ、それより前は日付ごとにたたむ
-  const top=CHANGES[0],days=[];CHANGES.slice(1).forEach(c=>{let g=days.find(x=>x.d===c[1]);if(!g){g={d:c[1],items:[]};days.push(g)}g.items=g.items.concat(c[2])});
+  // 6本共通の見せ方: 日付ごとにまとめ、いちばん新しい日はぜんぶ開いて、それより前の日はたたむ
+  const days=[];CHANGES.forEach(c=>{let g=days.find(x=>x.d===c[1]);if(!g){g={d:c[1],items:[]};days.push(g)}g.items=g.items.concat(c[2])});const top=days.shift();
   const ul=it=>`<ul>${it.map(x=>`<li>${x}</li>`).join('')}</ul>`,dt=d=>d.slice(5).replace('-','/');
-  open(`<h2>📋 更新内容</h2><p><span class="chip">v${VER}</span></p><div class="log chg"><h3>✨ ${dt(top[1])}</h3>${ul(top[2])}${days.map(g=>`<details><summary>${dt(g.d)}</summary>${ul(g.items)}</details>`).join('')}</div><button class="btn" id="uB">戻る</button>`);
+  open(`<h2>📋 更新内容</h2><p><span class="chip">v${VER}</span></p><div class="log chg"><h3>✨ ${dt(top.d)}</h3>${ul(top.items)}${days.map(g=>`<details><summary>${dt(g.d)}</summary>${ul(g.items)}</details>`).join('')}</div><button class="btn" id="uB">戻る</button>`);
   ST.seenVer=VER;store('lapis_st',ST);refreshTitle();
   $('#uB').onclick=back||close;
 }
