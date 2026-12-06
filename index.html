@@ -352,8 +352,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.11.9';
+const VER='0.11.10';
 const CHANGES=[
+  ['0.11.10','2026-12-06',['🎵 メニュー（設定）ボタンのすぐ左に♪ボタンを置きました。1回押すとBGMだけ消え、もう1回で元の音量に戻ります（ポッドキャストなどを聞きながら遊ぶときに）']],
   ['0.11.9','2026-12-06',['🎵 BGMを、しゃろうさんへのリスペクトをこめて手直ししました（メロディはそのまま）。6小節目の和音を切ない響きに、2周目からはサイン波の歌うようなリードと、跳ねる小さなLo-fiビート。テープの音のゆらぎも。危ないときはキックが抜けて心音が聞こえます','🎼 設定の「曲」で、元の曲にも切りかえられます']],
   ['0.11.8','2026-11-30',['📲 iPhoneで「ホーム画面に追加」の案内を、開いているブラウザ（Safari・Chromeなど）に合わせて出すようにしました']],
   ['0.11.7','2026-11-30',['📶 電波がなくても遊べるようにしました（つながりにくい場所でもすぐ始まる・オフライン中のプレイ記録はつながったときに送る）']],
@@ -1361,6 +1362,21 @@ function bgmApply(){if(!SET.bgm){bgmStop();return}bgmStart();const o=auOut();if(
 // ブラウザは最初のタップまで音を出せないので、BGMは最初のタッチで始まる
 document.addEventListener('pointerdown',()=>{if(SET.bgm&&!AU.playing)bgmStart()},true);
 $('#menuB').onclick=()=>{ac();showMenu()};
+const BGM1={on:()=>!!SET.bgm,toggle(){ac();if(SET.bgm){SET.bgmLast=SET.bgm;SET.bgm=0}else SET.bgm=SET.bgmLast||2;store('lapis_set',SET);bgmApply()},
+  place(mk){const m=document.getElementById('menuB'),h=m&&m.parentNode;if(!h)return;if(getComputedStyle(h).position==='static')h.style.position='relative';
+    h.appendChild(mk('ib','position:absolute;right:62px;margin:0',m,'grid',true))}};
+/* ---------- BGMワンタップ(5本共通): メニュー・設定ボタンのすぐ左の♪。押すとBGMだけ消える／もう一度で戻る(音量は覚えておく) ---------- */
+(function(){
+  var NOTE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="sl" d="M3.5 3.5l17 17"/></svg>';
+  var st=document.createElement('style');st.textContent='.bgm1{align-items:center;justify-content:center}.bgm1 svg{display:block;pointer-events:none}.bgm1 .sl{display:none}.bgm1.off .sl{display:inline}.bgm1.off svg{opacity:.45}';document.head.appendChild(st);
+  // 隣のボタン(mirror)が隠れているときは一緒に隠れ、上下の位置もそろえる
+  function sync(){var on=BGM1.on();Array.prototype.forEach.call(document.querySelectorAll('.bgm1'),function(b){b.classList.toggle('off',!on);b.setAttribute('aria-label',on?'BGMを消す':'BGMをつける');
+    var m=b._mirror;if(m){var cs=getComputedStyle(m);b.style.display=cs.display==='none'?'none':(b._disp||'');b.style.visibility=cs.visibility;if(b._ftop)b.style.top=m.offsetTop+'px';}});}
+  function mk(cls,css,mirror,disp,ftop){var b=document.createElement('button');b.type='button';b.className=(cls?cls+' ':'')+'bgm1';b.innerHTML=NOTE;if(css)b.style.cssText=css;
+    b._mirror=mirror||null;b._disp=disp||'';b._ftop=!!ftop;b.addEventListener('click',function(e){e.stopPropagation();BGM1.toggle();sync();});return b;}
+  BGM1.place(mk);sync();setInterval(sync,400);
+})();
+
 function showGallery(back){
   const top=Math.max(18,...ST.found,(S&&!tut?S.maxT:0))+2;
   let h=`<h2>図鑑</h2><div class="stat"><span>ベスト</span><b>${ST.best}</b></div><div class="stat"><span>いちばん大きい星</span><b>${ST.bestT?bodyName(ST.bestT)+'('+ST.bestT+')':'-'}</b></div><div class="stat"><span>プレイ回数</span><b>${ST.games}</b></div><div class="gal">`;
