@@ -353,8 +353,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.12.0';
+const VER='0.12.1';
 const CHANGES=[
+  ['0.12.1','2026-12-06',['🌌 タイトルに戻るたびに、背景の夜空がいまの空に戻るようにしました','⚙ 設定「星空の動き」で「現実」を選ぶと、早送りせず、いまの本物の空のまま(ほとんど動かない)にできます。はじめは「早送り」']],
   ['0.12.0','2026-12-06',['🌌 背景の夜空が、北極星のまわりをゆっくり回るようになりました。いまの空から始めて、時間を早回し(実際の48倍、約30分で1周)で回っていきます','🌫 本物の天の川を、ごく淡い帯で描きました。いて座の銀河の中心のほうが明るく見えます','☄ 流れ星をPHOTONと同じように、あらゆる向きから、ゆっくり淡く流れるようにしました(タイトルでは15〜33秒ごと、遊んでいるあいだは42〜96秒ごと)']],
   ['0.11.11','2026-12-06',['🎧 2周目から入る小さなビートのうち、8分ごとに鳴っていた高い「チッ」という音をやめました(パチパチに聞こえていました)。ほかのノイズの音も、鳴りはじめをなめらかにしてプチッとならないようにしました']],
   ['0.11.10','2026-12-06',['🎵 メニュー（設定）ボタンのすぐ左に♪ボタンを置きました。1回押すとBGMだけ消え、もう1回で元の音量に戻ります（ポッドキャストなどを聞きながら遊ぶときに）']],
@@ -1112,6 +1113,7 @@ function showSettings(back){
     <div class="srow"><span>効果音</span>${seg('sS',['ON','OFF'],SET.sound?0:1)}</div>
     <div class="srow"><span>振動</span>${seg('sV',['ON','OFF'],SET.vib?0:1)}</div>
     <div class="srow"><span>背景の星空<small>南を向いて見上げた空</small></span>${seg('sK',['日本','現在地'],SET.skyHere?1:0)}</div>
+    <div class="srow"><span>星空の動き<small>早送りか、いまの空か</small></span>${seg('sT',['早送り','現実'],SET.skyReal?1:0)}</div>
     <div class="srow"><span>星座の線</span>${seg('sL',['ON','OFF'],SET.skyLines?0:1)}</div>
     <div class="srow"><span>星座の名前</span>${seg('sN',['ON','OFF'],SET.skyNames?0:1)}</div>
     ${canShare()?`<div class="srow"><span>プレイ記録を送る<small><button class="lk" id="sI">送信内容について ›</button></small></span>${seg('sR',['ON','OFF'],shareOn()?0:1)}</div>`:''}
@@ -1126,6 +1128,7 @@ function showSettings(back){
   document.querySelectorAll('#sS button').forEach(b=>b.onclick=()=>{SET.sound=b.dataset.v==='0';store('lapis_set',SET);again()});
   document.querySelectorAll('#sV button').forEach(b=>b.onclick=()=>{SET.vib=b.dataset.v==='0';store('lapis_set',SET);if(SET.vib)vib(30);again()});
   document.querySelectorAll('#sL button').forEach(b=>b.onclick=()=>{SET.skyLines=b.dataset.v==='0'?1:0;store('lapis_set',SET);sky();again()});
+  document.querySelectorAll('#sT button').forEach(b=>b.onclick=()=>{SET.skyReal=+b.dataset.v;store('lapis_set',SET);skyNow();sky();again()});
   document.querySelectorAll('#sN button').forEach(b=>b.onclick=()=>{SET.skyNames=b.dataset.v==='0'?1:0;store('lapis_set',SET);sky();again()});
   document.querySelectorAll('#sK button').forEach(b=>b.onclick=()=>{
     if(b.dataset.v==='0'){SET.skyHere=0;store('lapis_set',SET);sky();again();return}
@@ -1176,7 +1179,7 @@ function showHelp(back,inTut){
   ];
   const pic=x=>x==='→'?'<i>→</i>':x==='eye'?SVG.eye:x==='undo'?SVG.undo:x==='keep'?SVG.keep:x==='perk'?icon('plus'):`<canvas data-p="${x}"></canvas>`;
   open(`<h2>遊び方</h2>${rows.map(r=>`<div class="hrow"><div class="pics${r[0].length>5?' sm':''}">${r[0].map(pic).join('')}</div><p>${r[1]}</p></div>`).join('')}
-    <p class="small" style="opacity:.6;margin:6px 0 10px">背景は、南を向いて真上を見上げた いまの空です。時間を早回しして、北極星のまわりをゆっくり回っていきます(設定で星座の線・名前を出せます)。星のデータ: ヒッパルコス星表(ESA)、星座の線と名前: d3-celestial (© Olaf Frohn)</p>
+    <p class="small" style="opacity:.6;margin:6px 0 10px">背景は、南を向いて真上を見上げた いまの空です。時間を早送りして、北極星のまわりをゆっくり回っていきます(タイトルに戻るといまの空へ。設定で「現実」にすると時刻を早回ししません。星座の線・名前も設定で出せます)。星のデータ: ヒッパルコス星表(ESA)、星座の線と名前: d3-celestial (© Olaf Frohn)</p>
     ${inTut?'':'<button class="btn pri" id="hT">▶ チュートリアルで体験する</button>'}<button class="btn" id="hB">${back?'戻る':'閉じる'}</button>`);
   document.querySelectorAll('.pics canvas').forEach(el=>{
     const k=el.dataset.p,px=30;
@@ -1197,7 +1200,7 @@ function refreshTitle(){
   if(ST.bestT)paintMini($('#tBestC'),{t:'n',v:ST.bestT},36);
   $('#a2hChip').classList.toggle('hidden',!canInstall()||isApp()||!!ST.a2h||ST.games<1);
 }
-function showTitle(){COL=0;endStop();GOSKIP=null;if(AU.hold||AU.end)bgmResume(1,.8);if(ACHWAIT)achRelease();
+function showTitle(){COL=0;skyNow();endStop();GOSKIP=null;if(AU.hold||AU.end)bgmResume(1,.8);if(ACHWAIT)achRelease();
   close();if(S&&!tut)save();
   onTitle=true;document.body.classList.add('onTitle');$('#title').classList.add('on');try{sky()}catch(e){}
   refreshTitle();
@@ -1607,7 +1610,8 @@ const SKY_NM='アンドロメダ座,100,370,1;ポンプ座,1541,-325,3;ふうち
 const SKY={stars:null,lines:null,names:null,at:0,lat:35.7,lon:139.7,t:Date.now(),last:0,mw:null};   // ふだんは日本(東京あたり)の空。t: 空の時刻(いまから始めて早回し)
 window.__SKY=SKY;
 const SKY_SPD=48;   // 空の早回し: 実際の48倍(北極星のまわりを約30分で1周)。画面を見ているあいだだけ進む
-function skyTick(){const n=performance.now();if(SKY.last)SKY.t+=Math.min(250,n-SKY.last)*SKY_SPD;SKY.last=n}
+function skyTick(){const n=performance.now();if(SET.skyReal)SKY.t=Date.now();else if(SKY.last)SKY.t+=Math.min(250,n-SKY.last)*SKY_SPD;SKY.last=n}
+function skyNow(){SKY.t=Date.now();SKY.last=0}   // いまの空へ戻す(タイトルに戻るたび)
 /* 天の川: 銀河面(銀緯0度)にそった帯。銀河座標→赤経・赤緯(J2000: 北銀極 赤経192.859° 赤緯27.128°、天の北極の銀経122.932°)
    いて座の銀河中心のほうが明るく、反対側は淡い */
 function skyPuff(warm){   // 天の川のふんわりした雲のかけら(まわりへ向かって溶ける丸)
