@@ -353,8 +353,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.12.3';
+const VER='0.12.4';
 const CHANGES=[
+  ['0.12.4','2026-12-07',['🎸 BGM「しゃろう風」を作り直しました。しゃろうさんの「10℃」にならって、エレピの和音をナイロン弦ギターのやさしいアルペジオに置きかえ、ガラスのメロディをこだまつきで前に出しました','🌙 2周目から小さなLo-fiビート(キックはトン、スネアは遠く)。歌うリード・テープのゆらぎ・重いキックはやめました。テンポは今までと同じです']],
   ['0.12.3','2026-12-07',['🎵 BGMの音量を全体に大きくしました。これまでの「中」が「小」、「大」が「中」になり、さらに大きい「大」を足しました']],
   ['0.12.2','2026-12-06',['🌌 背景の夜空の早送りを少し速くしました(実際の48倍→72倍、北極星のまわりを約30分→約20分で1周)']],
   ['0.12.1','2026-12-06',['🌌 タイトルに戻るたびに、背景の夜空がいまの空に戻るようにしました','⚙ 設定「星空の動き」で「現実」を選ぶと、早送りせず、いまの本物の空のまま(ほとんど動かない)にできます。はじめは「早送り」']],
@@ -1296,9 +1297,8 @@ function sendLog(ev){
 }
 
 /* ---------- BGM: チルな宇宙のオリジナル曲(ニ長調・62bpm・8小節 約31秒でループ)。遠いパッド、やわらかいエレピ、ガラスのような高い音を深い残響で。音源ファイルなし ----------
-   しゃろうさんリスペクト版: メロディは元のまま。6小節目を F#7(♭9) にして IV→III7→vi の切ない響きに。
-   2周目からはサイン波の「歌う」リード(しゃくり上げ+後からかかるビブラート)がメロディを歌い、跳ねる小さなLo-fiビートが入る。
-   テープの音程のゆらぎ。危ないとき(心音が鳴るとき)はキックを抜いて心音を聞かせる */
+   しゃろう風(設定で選べる、はじめはこちら): しゃろうさん「10℃」にならい、エレピの和音をナイロン弦ギターの8分のアルペジオに置きかえる(下の bgmStepN)。6小節目は F#7(♭9)。
+   */
 const BGM_VOL=[0,.85,1.25,1.8]/* 小・中・大(中がほかのゲームの中と同じくらいになるよう、ひとつずつ上げた) */,BGM_STEP=60/62/2;   // 8分音符
 // コード: Gmaj9 F#m7 Em9 A13sus / Gmaj9 F#7(♭9) Bm9 A6sus ([ベース, 和音])
 const BGM_CH_NEW=[[43,[59,62,66,69]],[42,[57,61,64,69]],[40,[55,59,62,66]],[45,[55,59,64,66]],
@@ -1323,38 +1323,62 @@ function bEp(m,t,d,vel){   // エレピ(FM): やわらかいアタックとゆ�
   car.frequency.value=f;mod.frequency.value=f;mg.gain.setValueAtTime(f*1.1*vel,t);mg.gain.exponentialRampToValueAtTime(f*.05,t+.9);mod.connect(mg);mg.connect(car.frequency);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05*vel,t+.012);g.gain.exponentialRampToValueAtTime(.022*vel,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   const os=[car,mod];if(pan.pan){const tr=AC.createOscillator(),tg=AC.createGain();tr.frequency.value=4.2;tg.gain.value=.25;tr.connect(tg);tg.connect(pan.pan);os.push(tr)}
-  car.connect(g);g.connect(pan);pan.connect(AU.bus);auSend(pan,.6);if(!SET.bgmOld)auWow(car);os.forEach(o=>{o.start(t);o.stop(t+d+.1)});
+  car.connect(g);g.connect(pan);pan.connect(AU.bus);auSend(pan,.6);os.forEach(o=>{o.start(t);o.stop(t+d+.1)});
 }
-function bPad(ms,t,d){ms.forEach(m=>[-7,7].forEach(dt=>{const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=mtof(m);o.detune.value=dt;
-  f.type='lowpass';f.frequency.value=520;f.Q.value=.2;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.0055,t+d*.45);g.gain.linearRampToValueAtTime(.0001,t+d+1.2);
+function bPad(ms,t,d,lv=1){ms.forEach(m=>[-7,7].forEach(dt=>{const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=mtof(m);o.detune.value=dt;
+  f.type='lowpass';f.frequency.value=520;f.Q.value=.2;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.0055*lv,t+d*.45);g.gain.linearRampToValueAtTime(.0001,t+d+1.2);
   o.connect(f);f.connect(g);g.connect(AU.bus);auSend(g,.9);o.start(t);o.stop(t+d+1.3)}))}
 function bBass(m,t,d){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=mtof(m);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.075,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AU.bus);o.start(t);o.stop(t+d+.05)}
 function bGlass(m,t,v){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain(),pan=auPan();o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*3.01;if(pan.pan)pan.pan.value=Math.sin(m*1.7)*.4;
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.028*v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+3.2);
   g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(.004*v,t+.01);g2.gain.exponentialRampToValueAtTime(.0001,t+.8);
   o.connect(g);o2.connect(g2);g.connect(pan);g2.connect(pan);pan.connect(AU.bus);auSend(pan,1.1);[o,o2].forEach(x=>{x.start(t);x.stop(t+3.3)})}
-function auWow(o){if(!AU.wow){const s=AC.createGain();[[.5,6],[.18,4]].forEach(([f,d])=>{const l=AC.createOscillator(),g=AC.createGain();l.frequency.value=f;g.gain.value=d;l.connect(g);g.connect(s);l.start()});AU.wow=s}try{AU.wow.connect(o.detune);o.addEventListener('ended',()=>{try{AU.wow.disconnect(o.detune)}catch(e){}})}catch(e){}}   // 鳴り終わった音からはゆらぎをはずす(つなぎっぱなしにしない)   // テープの音程のゆらぎ
-function bSing(m,t,d){   // サイン波の歌うリード: 少ししゃくり上げて入り、のばすと後からビブラート
-  const f=mtof(m),o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain(),v=AC.createOscillator(),vg=AC.createGain();o.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=.12;
-  const sc=Math.random()<.5?-70:-25;[o,o2].forEach(x=>{x.detune.setValueAtTime(sc,t);x.detune.linearRampToValueAtTime(0,t+.08);auWow(x)});
-  v.frequency.value=5.2;vg.gain.setValueAtTime(0,t);vg.gain.setValueAtTime(0,t+.3);vg.gain.linearRampToValueAtTime(15,t+.7);v.connect(vg);vg.connect(o.detune);vg.connect(o2.detune);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.038,t+.04);g.gain.setValueAtTime(.038,t+d*.75);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(AU.bus);auSend(g,.35);[o,o2,v].forEach(x=>{x.start(t);x.stop(t+d+.05)})}
-function bNoise(t,d,v,type,f,q){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();if(!AU.nb){const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;AU.nb=b}
-  s.buffer=AU.nb;fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl)   /* 立ち上がりを4msなめらかに(プチッとならないように) */;fl.connect(g);g.connect(AU.bus);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
-function bKick(t,v){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(100,t);o.frequency.exponentialRampToValueAtTime(44,t+.26);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.085*v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);g.connect(AU.bus);o.start(t);o.stop(t+.32)}
-function bgmStep(i,t){bgmMode();
-  const bar=i>>3,pos=i&7,[root,v]=BGM_CH[bar],beat=BGM_STEP*2,barLen=beat*4;
+function bgmStep(i,t){bgmMode();if(!SET.bgmOld){bgmStepN(i,t);return}   // しゃろう風(10℃にならう)は bgmStepN
+  const bar=i>>3,pos=i&7,[root,v]=BGM_CH[bar],beat=BGM_STEP*2,barLen=beat*4;   // ここからは元の曲
   if(pos===0){AU.ch=v;bPad(v.map(x=>x-12),t,barLen);bBass(root-12+(root<41?12:0),t,barLen*.9);v.forEach((m,j)=>bEp(m,t+j*.028,3.6,.8))}
   if(pos===5)v.forEach((m,j)=>bEp(m,t+j*.028+beat*.02,2.2,.55));
-  const sing=!SET.bgmOld&&AU.loop%2===1,mel=BGM_MEL[bar];
-  for(let k=0;k<mel.length;k++){const [p,m]=mel[k];if(p*2!==pos)continue;
-    if(sing){const nb=k+1<mel.length?mel[k+1][0]:4;bSing(m,t,Math.max(beat*.9,(nb-p)*beat*.95));if(Math.random()<.4)bGlass(m+12,t,.5)}   // 2周目: 歌うリードが歌い、ガラスはまばらに重なる
-    else if(!(AU.loop%2===0&&Math.random()<.35))bGlass(m+12,t,.9)}   // 1周目: ガラスの音(少し間引く)
-  // 跳ねる小さなLo-fiビート(2周目から)。危ないときと、終わりの音でゆるめるあいだはキックを抜く
-  if(!SET.bgmOld&&AU.loop>=1&&!AU.rit){const tt=t+((pos&1)?BGM_STEP*.2:0),calm=(AU.muf||5200)>=5200;
-    if(calm&&(pos===0||pos===3))bKick(tt,pos?.7:1);
-    if(pos===2||pos===6)bNoise(tt,.12,.022,'bandpass',1900,.8);}   // 8分ごとの「チッ」(高い音のノイズ)は、パチパチに聞こえるのでやめた(v0.11.11、ユーザー指摘)
+  const mel=BGM_MEL[bar];
+  for(const [p,m] of mel){if(p*2!==pos)continue;if(!(AU.loop%2===0&&Math.random()<.35))bGlass(m+12,t,.9)}   // ガラスの音(偶数周は少し間引く)
+}
+const GT_V=.065,EC_V=.02,BS_V=.03,DR_V=.11,PD_V=.6;
+/* ---- しゃろう風(10℃にならう) ----
+   お手本: しゃろうさん「10℃」(アコースティックギターのアルペジオが主役のChill/Lo-fi、エレクトロニカ寄り、冷たく澄んだ空気、少しさみしい)。
+   LAPISのメロディ(ガラス)とコード進行はそのまま。足すのではなく、エレピの和音をギターのアルペジオに置きかえる。
+   ・アコースティックギター(弦をはじいた音を計算で作る)が16分でゆるやかに分散和音を弾きつづける。ほんの少しだけ跳ねる
+   ・メロディは原曲のガラス。付点8分のこだま(左右に返る)をうすく
+   ・1周目はギターとガラスとベース・空気のパッドだけ。2周目から小さなLo-fiビート(キックはトン、スネアは遠く、シェイカーはやわらかく) */
+const SHF=.08;
+const KS={};
+function ksBuf(m){if(KS[m])return KS[m];const sr=AC.sampleRate,f=mtof(m),P=Math.max(8,Math.floor(sr/f-.5)),n=Math.floor(sr*2.8),b=AC.createBuffer(1,n,sr),x=b.getChannelData(0),r=new Float32Array(P);
+  let s=11+m*7;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647*2-1};let p=0;for(let i=0;i<P;i++){p=p*.82+rnd()*.18;r[i]=p*2.4}   // ナイロン弦を指の腹でやわらかくはじく
+  const fb=.9975-Math.max(0,m-60)*.0003;for(let i=0;i<n;i++){const k=i%P,y=r[k];x[i]=y;r[k]=(y*.5+r[(k+1)%P]*.32+r[(k+2)%P]*.18)*fb}   // 高い倍音が早く消える(ナイロンの丸さ)
+  KS[m]={b,rate:f/(sr/(P+.5))};return KS[m]}
+function bAgt(m,t,v,pn,d=2.6){const k=ksBuf(m),s=AC.createBufferSource(),hp=AC.createBiquadFilter(),body=AC.createBiquadFilter(),lp=AC.createBiquadFilter(),g=AC.createGain(),pan=auPan();s.buffer=k.b;s.playbackRate.value=k.rate;
+  hp.type='highpass';hp.frequency.value=95;body.type='peaking';body.frequency.value=180;body.gain.value=4;body.Q.value=1.2;lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.3;if(pan.pan)pan.pan.value=pn;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(GT_V*v,t+.003);g.gain.setValueAtTime(GT_V*v,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  s.connect(hp);hp.connect(body);body.connect(lp);lp.connect(g);g.connect(pan);pan.connect(AU.bus);auSend(pan,.3);s.start(t);s.stop(t+d+.05)}   // アコースティックギター
+function auEcho(){if(AU.ec)return AU.ec;const i=AC.createGain(),dl=AC.createDelay(2),dr=AC.createDelay(2),fb=AC.createGain(),lp=AC.createBiquadFilter(),hp=AC.createBiquadFilter(),pl=auPan(),pr=auPan(),o=AC.createGain();
+  dl.delayTime.value=dr.delayTime.value=BGM_STEP*1.5;fb.gain.value=.35;lp.type='lowpass';lp.frequency.value=3400;hp.type='highpass';hp.frequency.value=500;
+  if(pl.pan){pl.pan.value=-.7;pr.pan.value=.7}
+  i.connect(hp);hp.connect(dl);dl.connect(pl);dl.connect(dr);dr.connect(pr);dr.connect(lp);lp.connect(fb);fb.connect(dl);pl.connect(o);pr.connect(o);o.connect(AU.out);auSend(o,.35);return AU.ec=i}
+function bGlassE(m,t,v){bGlass(m,t,v);const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=mtof(m);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(EC_V*v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+1.4);o.connect(g);g.connect(auEcho());o.start(t);o.stop(t+1.5)}   // ガラス+こだま
+function bSub(m,t,d){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain();o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*2;g2.gain.value=.15;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(BS_V,t+.05);g.gain.exponentialRampToValueAtTime(BS_V*.5,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);o2.connect(g2);g2.connect(g);g.connect(AU.bus);[o,o2].forEach(x=>{x.start(t);x.stop(t+d+.05)})}
+function auNB(){if(!AU.nb){const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;AU.nb=b}return AU.nb}
+function bLKick(t,v){const o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=200;o.frequency.setValueAtTime(105,t);o.frequency.exponentialRampToValueAtTime(52,t+.1);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(DR_V*v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(lp);lp.connect(g);g.connect(AU.bus);o.start(t);o.stop(t+.24)}   // トン
+function bLSnare(t){const s=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain();s.buffer=auNB();bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=.8;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(DR_V*.3,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.18);s.connect(bp);bp.connect(g);g.connect(AU.bus);auSend(g,.9);s.start(t,Math.random()*.5);s.stop(t+.2)}   // 遠いスネア(響き多め)
+function bLShk(t,v){const s=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain(),pan=auPan();s.buffer=auNB();bp.type='bandpass';bp.frequency.value=4800;bp.Q.value=.9;if(pan.pan)pan.pan.value=.3;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(DR_V*.07*v,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.08);s.connect(bp);bp.connect(g);g.connect(pan);pan.connect(AU.bus);s.start(t,Math.random()*.5);s.stop(t+.1)}   // やわらかいシェイカー(カチッとさせない)
+const ARP=[0,2,3,4,1,3,2,4];   // 8分ごとに弾く弦(0=ベースの弦, 1〜4=和音の下から)。16分だと速く感じるので8分に
+function bgmStepN(i,t){
+  const bar=i>>3,pos=i&7,[root,v]=BGM_CH[bar],beat=BGM_STEP*2,barLen=beat*4,h=BGM_STEP/2,L=AU.loop,calm=(AU.muf||5200)>=5200&&!AU.rit&&!AU.end;
+  const lo=root-12+(root<41?12:0),gv=[lo+12,...v];
+  if(pos===0){AU.ch=v;bPad(v.map(x=>x-12),t,barLen,PD_V);bSub(lo,t,barLen*.85)}
+  {const j=ARP[pos],tt=t+((pos&1)?BGM_STEP*SHF:0);bAgt(gv[j],tt,(pos%2?.75:1)*(j?1:.95),j%2?.22:-.22);
+    if(L>=1&&calm){if(pos===0||pos===5)bLKick(tt,pos?.6:1);if(pos===2||pos===6)bLSnare(tt);if(pos&1)bLShk(tt,.9)}}
+  const mel=BGM_MEL[bar];for(const[p,m]of mel)if(p*2===pos)bGlassE(m+12,t,1.5);
 }
 function bgmSched(){if(!AC||AU.hold)return;auOut();while(AU.next<AC.currentTime+.3){bgmStep(AU.step,AU.next);AU.step=(AU.step+1)%64;if(!AU.step)AU.loop++;
   if(AU.rit){AU.next+=BGM_STEP*(1+.07*AU.rit.n);if(++AU.rit.n>=AU.rit.max){AU.rit=null;AU.hold=true;break}}else AU.next+=BGM_STEP}}   // AU.rit: 終わりの音でテンポをゆるめ、決めた数だけ鳴らして止める
