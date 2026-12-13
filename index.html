@@ -374,8 +374,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.12.8';
+const VER='0.12.9';
 const CHANGES=[
+  ['0.12.9','2026-12-13',['🎵 BGMの「小・中・大」をなくして、ON／OFFだけにしました（音量はこれまでの「中」。いま小や大にしていた人も「中」で鳴ります）']],
   ['0.12.8','2026-12-13',['🎵 BGMの高い音を少し丸めて、スマホのスピーカーで大きく聞こえすぎないようにしました（チルらしく控えめに）']],
   ['0.12.7','2026-12-13',['🔊 BGMの「小」と「大」の大きさを、ほかのゲームとそろえました（小＝中の半分、大＝中の約1.4倍）']],
   ['0.12.6','2026-12-13',['🔊 全体の音（BGMと効果音）を大きくしました。ふつうのスマホゲームと同じくらいの大きさになります（BGMと効果音のバランスはそのまま。音割れしないよう上限をおさえています）']],
@@ -1136,7 +1137,7 @@ function showMenu(){
 function showSettings(back){
   const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map((t,i)=>`<button data-v="${i}" class="${cur===i?'on':''}">${t}</button>`).join('')}</div>`;
   open(`<h2>設定</h2><div class="set">
-    <div class="srow"><span>BGM</span>${seg('sB',['OFF','小','中','大'],SET.bgm||0)}</div>
+    <div class="srow"><span>BGM</span>${seg('sB',['ON','OFF'],SET.bgm?0:1)}</div>
     <div class="srow"><span>曲</span>${seg('sM',['しゃろう風','元の曲'],SET.bgmOld?1:0)}</div>
     <div class="srow"><span>効果音</span>${seg('sS',['ON','OFF'],SET.sound?0:1)}</div>
     <div class="srow"><span>振動</span>${seg('sV',['ON','OFF'],SET.vib?0:1)}</div>
@@ -1151,7 +1152,7 @@ function showSettings(back){
     <div class="srow" style="border:0"><span>すべて初期化</span><button class="dbtn" id="sW">初期化</button></div>
   </div><button class="btn" id="sC">${back?'戻る':'閉じる'}</button>`);
   const again=()=>showSettings(back);
-  document.querySelectorAll('#sB button').forEach(b=>b.onclick=()=>{ac();SET.bgm=+b.dataset.v;store('lapis_set',SET);bgmApply();again()});
+  document.querySelectorAll('#sB button').forEach(b=>b.onclick=()=>{ac();SET.bgm=+b.dataset.v===0?2:0;store('lapis_set',SET);bgmApply();again()});
   document.querySelectorAll('#sM button').forEach(b=>b.onclick=()=>{SET.bgmOld=+b.dataset.v;store('lapis_set',SET);bgmMode();again()});
   document.querySelectorAll('#sS button').forEach(b=>b.onclick=()=>{SET.sound=b.dataset.v==='0';store('lapis_set',SET);again()});
   document.querySelectorAll('#sV button').forEach(b=>b.onclick=()=>{SET.vib=b.dataset.v==='0';store('lapis_set',SET);if(SET.vib)vib(30);again()});
@@ -1324,7 +1325,7 @@ function sendLog(ev){
 /* ---------- BGM: チルな宇宙のオリジナル曲(ニ長調・62bpm・8小節 約31秒でループ)。遠いパッド、やわらかいエレピ、ガラスのような高い音を深い残響で。音源ファイルなし ----------
    しゃろう風(設定で選べる、はじめはこちら): しゃろうさん「10℃」にならい、エレピの和音をナイロン弦ギターの8分のアルペジオに置きかえる(下の bgmStepN)。6小節目は F#7(♭9)。
    */
-const BGM_VOL=[0,.625,1.25,1.77]/* 小・中・大(中がほかのゲームの中と同じくらいになるよう、ひとつずつ上げた) */,BGM_STEP=60/62/2;   // 8分音符
+const BGM_VOL=[0,1.25,1.25,1.25]/* ON/OFF だけ(2026-12-13 小・大をなくした。音量はかつての「中」) */,BGM_STEP=60/62/2;   // 8分音符
 // コード: Gmaj9 F#m7 Em9 A13sus / Gmaj9 F#7(♭9) Bm9 A6sus ([ベース, 和音])
 const BGM_CH_NEW=[[43,[59,62,66,69]],[42,[57,61,64,69]],[40,[55,59,62,66]],[45,[55,59,64,66]],
               [43,[59,62,66,69]],[42,[58,61,64,67]],[47,[57,61,62,66]],[45,[54,59,62,64]]];
@@ -1423,7 +1424,7 @@ function bgmApply(){if(!SET.bgm){bgmStop();return}bgmStart();const o=auOut();if(
 // ブラウザは最初のタップまで音を出せないので、BGMは最初のタッチで始まる
 document.addEventListener('pointerdown',()=>{if(SET.bgm&&!AU.playing)bgmStart()},true);
 $('#menuB').onclick=()=>{ac();showMenu()};
-const BGM1={on:()=>!!SET.bgm,toggle(){ac();if(SET.bgm){SET.bgmLast=SET.bgm;SET.bgm=0}else SET.bgm=SET.bgmLast||2;store('lapis_set',SET);bgmApply()},
+const BGM1={on:()=>!!SET.bgm,toggle(){ac();if(SET.bgm){SET.bgmLast=SET.bgm;SET.bgm=0}else SET.bgm=2;store('lapis_set',SET);bgmApply()},
   place(mk){const m=document.getElementById('menuB'),h=m&&m.parentNode;if(!h)return;if(getComputedStyle(h).position==='static')h.style.position='relative';
     h.appendChild(mk('ib','position:absolute;right:62px;margin:0',m,'grid',true))}};
 /* ---------- BGMワンタップ(5本共通): メニュー・設定ボタンのすぐ左の♪。押すとBGMだけ消える／もう一度で戻る(音量は覚えておく) ---------- */
@@ -1735,7 +1736,7 @@ document.addEventListener('visibilitychange',()=>{
   if(S&&!tut)S.last=0;
 });
 
-ST=Object.assign(ST,load('lapis_st',{}));SET=Object.assign(SET,load('lapis_set',{}));
+ST=Object.assign(ST,load('lapis_st',{}));SET=Object.assign(SET,load('lapis_set',{}));if(SET.bgm)SET.bgm=2;
 const sv=load('lapis_s',null);
 resize();
 TKCS.adopt(ST.consent===1?true:ST.consent===0?false:null);csAdopt();
