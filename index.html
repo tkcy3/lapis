@@ -374,8 +374,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.12.7';
+const VER='0.12.8';
 const CHANGES=[
+  ['0.12.8','2026-12-13',['🎵 BGMの高い音を少し丸めて、スマホのスピーカーで大きく聞こえすぎないようにしました（チルらしく控えめに）']],
   ['0.12.7','2026-12-13',['🔊 BGMの「小」と「大」の大きさを、ほかのゲームとそろえました（小＝中の半分、大＝中の約1.4倍）']],
   ['0.12.6','2026-12-13',['🔊 全体の音（BGMと効果音）を大きくしました。ふつうのスマホゲームと同じくらいの大きさになります（BGMと効果音のバランスはそのまま。音割れしないよう上限をおさえています）']],
   ['0.12.5','2026-12-07',['🎸 しゃろう風のギターが琴のように聞こえたので、小節の頭で和音をやさしくジャランと鳴らし、音色も丸くしました(指の腹ではじく響き・ギターの胴鳴り・長めの余韻)']],
@@ -1336,8 +1337,10 @@ const BGM_MEL=[[[0,78],[2.5,76]],[[1,73]],[[0,74],[1.5,76],[3,78]],[[2,76]],
 const AU={out:null,bus:null,rv:null,playing:false,timer:0,next:0,step:0,loop:0,ch:null};
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 function auIR(sec,decay){const n=Math.floor(AC.sampleRate*sec),b=AC.createBuffer(2,n,AC.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b}
+/* スマホのスピーカーで目立つ高い音を少し丸めて、チルらしく控えめに(2026-12-13)。0 にすると前の音に戻る */
+const BGM_CHILL=-6;
 function auOut(){if(!AC)return null;if(!AU.out){
-  AU.out=AC.createGain();AU.out.gain.value=BGM_VOL[SET.bgm||0];const warm=AU.warm=AC.createBiquadFilter();warm.type='lowpass';warm.frequency.value=5200;warm.Q.value=.3;AU.out.connect(warm);warm.connect(AC.destination);
+  AU.out=AC.createGain();AU.out.gain.value=BGM_VOL[SET.bgm||0];const warm=AU.warm=AC.createBiquadFilter();warm.type='lowpass';warm.frequency.value=5200;warm.Q.value=.3;AU.out.connect(warm);if(BGM_CHILL){const sh=AC.createBiquadFilter();sh.type='highshelf';sh.frequency.value=1200;sh.gain.value=BGM_CHILL;warm.connect(sh);sh.connect(AC.destination)}else warm.connect(AC.destination);
   AU.bus=AC.createGain();AU.bus.gain.value=.9;AU.bus.connect(AU.out);
   AU.rv=AC.createConvolver();AU.rv.buffer=auIR(4.5,2.2);const rg=AC.createGain();rg.gain.value=.5;AU.rv.connect(rg);rg.connect(AU.out)}return AU.out}
 function auSend(node,amt){const g=AC.createGain();g.gain.value=amt;node.connect(g);g.connect(AU.rv)}
