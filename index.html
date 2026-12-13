@@ -374,8 +374,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.12.10';
+const VER='0.12.11';
 const CHANGES=[
+  ['0.12.11','2026-12-13',['🔋 さわっていないときや止まっている画面では描き直す回数を半分にして、電池の減りと発熱を抑えました（見た目は変わりません）']],
   ['0.12.10','2026-12-13',['🎼 設定の「曲」（しゃろう風／元の曲）をなくして、曲は元の曲に決めました。小さめだった元の曲を、ほかのゲームと同じくらいの大きさに上げています']],
   ['0.12.9','2026-12-13',['🎵 BGMの「小・中・大」をなくして、ON／OFFだけにしました（音量はこれまでの「中」。いま小や大にしていた人も「中」で鳴ります）']],
   ['0.12.8','2026-12-13',['🎵 BGMの高い音を少し丸めて、スマホのスピーカーで大きく聞こえすぎないようにしました（チルらしく控えめに）']],
@@ -814,7 +815,10 @@ function draw(t){
 let errLogged=false;
 const RM0=false;   // スマホの省エネ設定(アニメーション削除・動きを減らす)でも演出は減らさない(ユーザー方針)
 let RM_FORCE=0;
-function frame(t){requestAnimationFrame(frame);try{flyStep()}catch(e){}try{dangerStep()}catch(e){}try{if(onTitle)drawTitle(t);else draw(t)}catch(e){if(!errLogged){errLogged=true;console.error(e)}}}
+/* 何も動いていないとき(さわっていない・合体や演出がない)は、描き直しを30コマ/秒に落とす。星のゆらぎはゆっくりなので見た目は変わらず、電池と発熱を抑える(2026-12-13) */
+let IDLE_SKIP=false,LAST_ACT=0;['pointerdown','pointermove','pointerup','keydown'].forEach(k=>addEventListener(k,()=>{LAST_ACT=performance.now()},true));
+function idleNow(t){return !busy&&!pdown&&!ghosts.length&&!parts.length&&!fx.length&&!orb.length&&!END&&!(FLY.items&&FLY.items.length)&&t-LAST_ACT>1500}
+function frame(t){requestAnimationFrame(frame);try{flyStep()}catch(e){}try{dangerStep()}catch(e){}if(idleNow(t)&&(IDLE_SKIP=!IDLE_SKIP))return;try{if(onTitle)drawTitle(t);else draw(t)}catch(e){if(!errLogged){errLogged=true;console.error(e)}}}
 function posOf(id){const d=disp[id],{cx,cy,R}=geo();return d?{x:cx+Math.cos(d.a+ROT)*R*d.r,y:cy+Math.sin(d.a+ROT)*R*d.r}:{x:cx,y:cy}}
 function burst(x,y,col,n=10,rad=0){n=Math.min(n,12);for(let i=0;i<n;i++){const a=Math.random()*TAU,sp=1.4+Math.random()*2.8;parts.push({x:x+Math.cos(a)*rad,y:y+Math.sin(a)*rad,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,s:1.2+Math.random()*2,c:col})}}
 
