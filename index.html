@@ -374,8 +374,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.12.9';
+const VER='0.12.10';
 const CHANGES=[
+  ['0.12.10','2026-12-13',['🎼 設定の「曲」（しゃろう風／元の曲）をなくして、曲は元の曲に決めました。小さめだった元の曲を、ほかのゲームと同じくらいの大きさに上げています']],
   ['0.12.9','2026-12-13',['🎵 BGMの「小・中・大」をなくして、ON／OFFだけにしました（音量はこれまでの「中」。いま小や大にしていた人も「中」で鳴ります）']],
   ['0.12.8','2026-12-13',['🎵 BGMの高い音を少し丸めて、スマホのスピーカーで大きく聞こえすぎないようにしました（チルらしく控えめに）']],
   ['0.12.7','2026-12-13',['🔊 BGMの「小」と「大」の大きさを、ほかのゲームとそろえました（小＝中の半分、大＝中の約1.4倍）']],
@@ -1138,7 +1139,6 @@ function showSettings(back){
   const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map((t,i)=>`<button data-v="${i}" class="${cur===i?'on':''}">${t}</button>`).join('')}</div>`;
   open(`<h2>設定</h2><div class="set">
     <div class="srow"><span>BGM</span>${seg('sB',['ON','OFF'],SET.bgm?0:1)}</div>
-    <div class="srow"><span>曲</span>${seg('sM',['しゃろう風','元の曲'],SET.bgmOld?1:0)}</div>
     <div class="srow"><span>効果音</span>${seg('sS',['ON','OFF'],SET.sound?0:1)}</div>
     <div class="srow"><span>振動</span>${seg('sV',['ON','OFF'],SET.vib?0:1)}</div>
     <div class="srow"><span>背景の星空<small>南を向いて見上げた空</small></span>${seg('sK',['日本','現在地'],SET.skyHere?1:0)}</div>
@@ -1340,8 +1340,10 @@ const mtof=m=>440*Math.pow(2,(m-69)/12);
 function auIR(sec,decay){const n=Math.floor(AC.sampleRate*sec),b=AC.createBuffer(2,n,AC.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b}
 /* スマホのスピーカーで目立つ高い音を少し丸めて、チルらしく控えめに(2026-12-13)。0 にすると前の音に戻る */
 const BGM_CHILL=-6;
+/* 元の曲(LAPISはこちらに固定)は小さかったので、ほかのゲームと同じ大きさまで上げる倍率(2026-12-13)。1 で前の大きさ */
+const ORIG_GAIN=1.8;
 function auOut(){if(!AC)return null;if(!AU.out){
-  AU.out=AC.createGain();AU.out.gain.value=BGM_VOL[SET.bgm||0];const warm=AU.warm=AC.createBiquadFilter();warm.type='lowpass';warm.frequency.value=5200;warm.Q.value=.3;AU.out.connect(warm);if(BGM_CHILL){const sh=AC.createBiquadFilter();sh.type='highshelf';sh.frequency.value=1200;sh.gain.value=BGM_CHILL;warm.connect(sh);sh.connect(AC.destination)}else warm.connect(AC.destination);
+  AU.out=AC.createGain();AU.out.gain.value=BGM_VOL[SET.bgm||0];const warm=AU.warm=AC.createBiquadFilter();warm.type='lowpass';warm.frequency.value=5200;warm.Q.value=.3;const og=AC.createGain();og.gain.value=SET.bgmOld?ORIG_GAIN:1;if(SET.bgmOld){const lo=AC.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=200;lo.gain.value=-4;og.connect(lo);lo.connect(AC.destination)}else og.connect(AC.destination);AU.out.connect(warm);if(BGM_CHILL&&!SET.bgmOld){const sh=AC.createBiquadFilter();sh.type='highshelf';sh.frequency.value=1200;sh.gain.value=BGM_CHILL;warm.connect(sh);sh.connect(og)}else warm.connect(og);
   AU.bus=AC.createGain();AU.bus.gain.value=.9;AU.bus.connect(AU.out);
   AU.rv=AC.createConvolver();AU.rv.buffer=auIR(4.5,2.2);const rg=AC.createGain();rg.gain.value=.5;AU.rv.connect(rg);rg.connect(AU.out)}return AU.out}
 function auSend(node,amt){const g=AC.createGain();g.gain.value=amt;node.connect(g);g.connect(AU.rv)}
@@ -1736,7 +1738,7 @@ document.addEventListener('visibilitychange',()=>{
   if(S&&!tut)S.last=0;
 });
 
-ST=Object.assign(ST,load('lapis_st',{}));SET=Object.assign(SET,load('lapis_set',{}));if(SET.bgm)SET.bgm=2;
+ST=Object.assign(ST,load('lapis_st',{}));SET=Object.assign(SET,load('lapis_set',{}));if(SET.bgm)SET.bgm=2;SET.bgmOld=1/* LAPISは元の曲に固定(2026-12-13 曲の切りかえをなくした) */;
 const sv=load('lapis_s',null);
 resize();
 TKCS.adopt(ST.consent===1?true:ST.consent===0?false:null);csAdopt();
