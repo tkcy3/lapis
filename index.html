@@ -406,8 +406,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.13.1';
+const VER='0.13.2';
 const CHANGES=[
+  ['0.13.2','2026-12-17',['📝 送るプレイ記録に、遊んだバージョンを入れました（遊んでいる途中で更新されたときも分かるように）']],
   ['0.13.1','2026-12-14',['🕰️ 上の時計が、スマホの時刻やカメラの表示に重なって切れていたのを直しました']],
   ['0.13.0','2026-12-14',['🕰️ 画面のいちばん上に時計と電池の残りを出しました（設定でON／OFF）']],
   ['0.12.11','2026-12-13',['🔋 さわっていないときや止まっている画面では描き直す回数を半分にして、電池の減りと発熱を抑えました（見た目は変わりません）']],
@@ -535,7 +536,7 @@ function icon(k){
 }
 
 /* ---------- 状態 ---------- */
-function blank(){return{ring:[],center:null,queue:[],score:0,moves:0,gsp:0,rng:(Date.now()^Math.floor(Math.random()*1e9))|0,perks:{},cap:19,hold:[],kept:false,hist:[],maxT:3,mile:6,gm:0,gmN:20,pend:null,over:false,nid:1,chainMax:0,picks:[],undoUsed:0,minusN:0,darkN:0,ms:0,last:0,chap:0}}
+function blank(){return{ring:[],center:null,queue:[],score:0,moves:0,gsp:0,rng:(Date.now()^Math.floor(Math.random()*1e9))|0,perks:{},cap:19,hold:[],kept:false,hist:[],maxT:3,mile:6,gm:0,gmN:20,pend:null,over:false,nid:1,chainMax:0,picks:[],undoUsed:0,minusN:0,darkN:0,ms:0,last:0,chap:0,vh:[VER]}}
 function plusPiece(){const P=S.perks;const dk=P.dark?P.dark/30:(S.score>=750?1/90:0);return rnd()<dk?{t:'d'}:{t:'p'}}
 const DUST0=200;
 const CHAPS=[[5,'第一章','惑星の誕生'],[10,'第二章','星のめざめ'],[13,'第三章','星の一生'],[17,'第四章','重力の果て'],[18,'終章','銀河']];
@@ -1411,7 +1412,7 @@ function isApp(){try{return matchMedia('(display-mode: standalone)').matches||ma
 function sendLog(ev){
   if(!shareOn()||tut||!S)return;
   try{
-    const d={v:VER,id:devId(),ev,score:S.score,top:S.maxT,moves:S.moves,chain:S.chainMax,chap:S.chap||0,cap:S.cap,ring:S.ring.length,
+    const d={v:VER,vh:(S.vh||[]).join('>'),id:devId(),ev,score:S.score,top:S.maxT,moves:S.moves,chain:S.chainMax,chap:S.chap||0,cap:S.cap,ring:S.ring.length,
       picks:(S.picks||[]).join(' '),keep:S.keepN||0,ach:achGot(),minus:S.minusN||0,dark:S.darkN||0,sec:Math.round((S.ms||0)/1000),games:ST.games,app:isApp()?1:0};
     const body=new URLSearchParams();body.append(SHARE_ENTRY,JSON.stringify(d));
     TKCS.post(SHARE_URL, body);   // offline: kept on the phone and sent when the connection is back
@@ -1838,7 +1839,7 @@ ST=Object.assign(ST,load('lapis_st',{}));SET=Object.assign(SET,load('lapis_set',
 const sv=load('lapis_s',null);
 resize();
 TKCS.adopt(ST.consent===1?true:ST.consent===0?false:null);csAdopt();
-if(sv&&Array.isArray(sv.ring)&&!sv.over){S=Object.assign(blank(),sv);syncDisp()}
+if(sv&&Array.isArray(sv.ring)&&!sv.over){S=Object.assign(blank(),sv);/* 遊んだバージョン：途中で更新されたら足していく（2026-12-17 ユーザー） */if(!Array.isArray(S.vh))S.vh=[];if(S.vh[S.vh.length-1]!==VER)S.vh.push(VER);syncDisp()}
 try{achSeed()}catch(e){}
 showTitle();
 if(!instShow())bootNext();
