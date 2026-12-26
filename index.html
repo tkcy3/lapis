@@ -1918,7 +1918,7 @@ ST=Object.assign(ST,load('lapis_st',{}));SET=Object.assign(SET,load('lapis_set',
 const sv=load('lapis_s',null);
 resize();
 TKCS.adopt(ST.consent===1?true:ST.consent===0?false:null);csAdopt();
-if(sv&&Array.isArray(sv.ring)&&!sv.over){S=Object.assign(blank(),sv);/* 遊んだバージョン：途中で更新されたら足していく（2026-12-17 ユーザー） */if(!Array.isArray(S.vh))S.vh=[];if(S.vh[S.vh.length-1]!==VER)S.vh.push(VER);syncDisp()}
+if(sv&&Array.isArray(sv.ring)&&!sv.over){S=Object.assign(blank(),sv);/* 遊んだバージョン：途中で更新されたら足していく（2026-12-17） */if(!Array.isArray(S.vh))S.vh=[];if(S.vh[S.vh.length-1]!==VER)S.vh.push(VER);syncDisp()}
 try{achSeed()}catch(e){}
 showTitle();
 if(!instShow())bootNext();
