@@ -191,6 +191,7 @@ html.clk #clk{display:flex}
 @keyframes lcB{0%,58%{opacity:0;transform:scale(.3)}66%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(.9)}}
 html.clk #app,html.clk #title,html.clk .ov,html.clk #instOv{top:20px}
 html.clk #achT{top:calc(28px + env(safe-area-inset-top))}
+img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;pointer-events:none;-webkit-user-drag:none}
 </style>
 </head>
 <body>
@@ -275,6 +276,45 @@ html.clk #achT{top:calc(28px + env(safe-area-inset-top))}
   /* マナーモードの扱いは iPhone のふつうのゲームと同じ（ambient）：マナーモードでは鳴らさない。ほかのアプリの音（ポッドキャストなど）は止めず、一緒に鳴る */
   try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch(e) {}
 })();
+/*EMO-BEGIN Androidと同じ絵文字の絵（全ゲーム共通の作り 2026-12-26）。
+  Noto Emoji（Google・Apache License 2.0）の絵を emo/ に置き、Android以外（iPhone・パソコン）では画面の絵文字をその絵に置きかえる。
+  画面の文字（HTML）は見張り役（MutationObserver）が絵文字を <img class="emo"> に置きかえる。キャンバスに描く絵文字は EMO.fill で絵を貼る。
+  絵がまだ読めていないときや、置いていない絵文字は、これまでどおり端末の絵文字のまま。localStorage の lapis_emo に '1'/'0' で強制できる */
+var EMO = (function(){
+  var KEYS = new Set(["1f300", "1f30c", "1f30f", "1f311", "1f318", "1f319", "1f31f", "1f320", "1f32b", "1f331", "1f381", "1f386", "1f387", "1f392", "1f3a7", "1f3a8", "1f3ae", "1f3af", "1f3b5", "1f3b6", "1f3b8", "1f3b9", "1f3bc", "1f3c5", "1f3c6", "1f3e0", "1f3f3", "1f446", "1f493", "1f4a5", "1f4a8", "1f4ab", "1f4c5", "1f4cb", "1f4d0", "1f4d6", "1f4da", "1f4dd", "1f4e6", "1f4f1", "1f4f2", "1f4f6", "1f50a", "1f50b", "1f514", "1f517", "1f522", "1f52d", "1f534", "1f570", "1f573", "1f5d3", "1f64c", "1f680", "1f6e0", "1f6f0", "1f6f8", "1f942", "1f9e4", "1f9e9", "1f9ed", "1fa90", "1faa2", "1faa8", "1fae5", "21a9", "23f1", "23f3", "23f8", "25b6", "2600", "2604", "267e", "2696", "2699", "26a1", "26d3", "2702", "2705", "2728", "2753", "2b50", "3030"]), LS = 'lapis_emo', NS = 'http://www.w3.org/1999/xhtml';
+  var ON = (function(){ try { var v = localStorage.getItem(LS); if (v) return v === '1'; } catch(e) {} if (navigator.webdriver) return false; return !/Android/i.test(navigator.userAgent); })();
+  var RE = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, TEST = /\p{Extended_Pictographic}/u, IMG = new Map();
+  function key(ch){ return Array.from(ch).filter(function(c){ return c !== '\uFE0F'; }).map(function(c){ return c.codePointAt(0).toString(16); }).join('_'); }
+  function img(ch){ if (!ON) return null; var k = key(ch); if (!KEYS.has(k)) return null; var im = IMG.get(k); if (!im) { im = new Image(); im.src = 'emo/' + k + '.svg'; IMG.set(k, im); } return im.complete && im.naturalWidth ? im : null; }
+  function text(n){
+    var p = n.parentNode; if (!p || p.namespaceURI !== NS || /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|TITLE|NOSCRIPT)$/.test(p.nodeName) || p.isContentEditable || !TEST.test(n.data)) return;
+    var t = n.data, frag = document.createDocumentFragment(), last = 0, hit = 0;
+    t.replace(RE, function(m, off){ var k = key(m); if (!KEYS.has(k)) return m; if (off > last) frag.append(t.slice(last, off));
+      var im = document.createElement('img'); im.className = 'emo'; im.alt = m; im.draggable = false; im.onerror = function(){ im.replaceWith(m); }; im.src = 'emo/' + k + '.svg'; frag.append(im); last = off + m.length; hit = 1; return m; });
+    if (!hit) return; if (last < t.length) frag.append(t.slice(last)); n.replaceWith(frag);
+  }
+  function dom(root){
+    if (root.nodeType === 3) { text(root); return; }
+    if (root.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(root.nodeName)) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (TEST.test(w.currentNode.data)) L.push(w.currentNode); L.forEach(text);
+  }
+  /* キャンバス：絵文字まじりの文字を描く（fillText の代わり。絵文字のところは絵を貼る） */
+  function fill(g, txt, x, y){
+    txt = String(txt); if (!ON || !TEST.test(txt)) { g.fillText(txt, x, y); return; }
+    var parts = [], last = 0; txt.replace(RE, function(m, off){ if (off > last) parts.push([0, txt.slice(last, off)]); parts.push([1, m]); last = off + m.length; return m; }); if (last < txt.length) parts.push([0, txt.slice(last)]);
+    var mf = /(\d+(?:\.\d+)?)px/.exec(g.font), F = mf ? +mf[1] : 16, W = parts.map(function(p){ return g.measureText(p[1]).width; }), tot = W.reduce(function(a, b){ return a + b; }, 0), al = g.textAlign;
+    var cx = al === 'center' ? x - tot / 2 : (al === 'right' || al === 'end') ? x - tot : x; g.textAlign = 'left';
+    var mm = g.measureText('M'), cy = y + ((mm.actualBoundingBoxDescent || 0) - (mm.actualBoundingBoxAscent || F * .7)) / 2;
+    parts.forEach(function(p, i){ if (p[0] === 0) g.fillText(p[1], cx, y); else { var im = img(p[1]); if (im) { var S = F * 1.12; g.drawImage(im, cx + W[i] / 2 - S / 2, cy - S / 2, S, S); } else g.fillText(p[1], cx, y); } cx += W[i]; });
+    g.textAlign = al;
+  }
+  if (ON) {
+    var go = function(){ dom(document.body); new MutationObserver(function(ms){ ms.forEach(function(m){ if (m.type === 'characterData') text(m.target); else m.addedNodes.forEach(dom); }); }).observe(document.body, {childList:true, subtree:true, characterData:true}); };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : setTimeout(go, 0);
+  }
+  return {on:ON, img:img, fill:fill};
+})();
+/*EMO-END*/
 </script>
 <script>
 /*TKCS-BEGIN*/
@@ -438,8 +478,9 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.13.8';
+const VER='0.13.9';
 const CHANGES=[
+  ['0.13.9','2026-12-26',['📱 iPhone・パソコンでも、絵文字をAndroidと同じ絵で表示するようにしました']],
   ['0.13.8','2026-12-26',['📝 プレイ記録の送信の説明を短くまとめ、送らないものをいちばん上に書きました。これからは、細かい項目が変わっても聞き直しません（同意していた方には、今回だけもう一度確認します）']],
   ['0.13.7','2026-12-26',['📝 プレイ記録の送信の確認画面で、説明が選択肢に見えないように、ふつうの文章に直しました（送る内容は変わりません）']],
   ['0.13.6','2026-12-26',['📲 iPhone・iPadの「ホーム画面に追加」の案内を、番号つきの手順に作り直しました（最新のiOS 27のボタンの場所に合わせ、押しても反応しないボタンは出さないように）','📝 プレイ記録の送信の説明を短くまとめ、くわしい内容は「くわしく見る」で読めるようにしました（送る内容は変わりません）']],
