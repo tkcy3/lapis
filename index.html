@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- 開いた直後の組み立て途中の画面を見せない（ポータルから移るときのガタつき対策・全ゲーム共通）。準備ができたら tkboot を外して一度に出す。万一のときも 2.5 秒で出す -->
+<style>html.tkboot body>*{opacity:0!important}</style>
+<script>document.documentElement.classList.add('tkboot');setTimeout(function(){document.documentElement.classList.remove('tkboot');},2500);</script>
 <meta name="theme-color" content="#0f1430">
 <title>LAPIS</title>
 <link rel="manifest" href="manifest.json">
@@ -681,8 +684,10 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.14.0';
+const VER='0.14.1';
 const CHANGELOG=[
+  {v:'0.14.1', d:'2026-12-26', items:['📱 ゲームを開いたときに、画面がガタッと動かないようにしました'],
+    en:['📱 The screen no longer jumps around when the game opens']},
   {v:'0.14.0', d:'2026-12-26', items:['🌐 英語でも遊べるようになりました。スマホの言語に合わせて日本語か英語で表示します(設定の「言語」で変えることもできます)'],
     en:['🌐 LAPIS is now in English! It follows your device’s language, and you can change it under Language in Settings']},
   {v:'0.13.9', d:'2026-12-26', items:['📱 iPhone・パソコンでも、絵文字をAndroidと同じ絵で表示するようにしました']},
@@ -2203,5 +2208,6 @@ window.__L=()=>({S,size,busy,tut,simulate,AU,ST,SET,ROT,gen,AC});
 }
 </script>
 <script>if('serviceWorker' in navigator&&TKL.home){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script>addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){document.documentElement.classList.remove('tkboot');});});</script>
 </body>
 </html>
