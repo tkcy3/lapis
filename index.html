@@ -688,6 +688,8 @@ var TKCS = (function(){
 {
 const VER='0.14.2';
 const CHANGELOG=[
+  {v:'0.14.3', d:'2026-12-27', items:['📳 振動は、はじめはオフにしました（前に自分で選んだ設定は変わりません。設定の「振動」でオンにできます）'],
+    en:['📳 Vibration is now off by default. Settings you’ve already chosen stay the same, and you can turn it on in Settings']},
   {v:'0.14.2', d:'2026-12-27', items:['🐛 電波のない所などで絵文字の絵が読めなかったとき、画面が固まることがあったのを直しました'],
     en:['🐛 Fixed a freeze that could happen when an emoji image couldn’t load (for example, while offline)']},
   {v:'0.14.1', d:'2026-12-26', items:['📱 ゲームを開いたときに、画面がガタッと動かないようにしました'],
@@ -787,7 +789,7 @@ let COL_MS=2300;const FLASH_MS=900,AFTER_MS=3000;   // 崩壊の長さは、閃�
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d');
 const tipEl=$('#tip');
-let onTitle=false,S=null,ST={best:0,bestT:0,games:0,found:[],tut:false},SET={sound:true,vib:true,bgm:2,share:0};
+let onTitle=false,S=null,ST={best:0,bestT:0,games:0,found:[],tut:false},SET={sound:true,vib:false,bgm:2,share:0};
 let disp={},ghosts=[],parts=[],fx=[];
 let busy=false,hover=null,pdown=false,size=300,dpr=1,tut=null,saved=null,cS=1,simKey='',sim=null,tipLock=0;
 
