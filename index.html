@@ -291,16 +291,18 @@ img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;po
   画面の文字（HTML）は見張り役（MutationObserver）が絵文字を <img class="emo"> に置きかえる。キャンバスに描く絵文字は EMO.fill で絵を貼る。
   絵がまだ読めていないときや、置いていない絵文字は、これまでどおり端末の絵文字のまま。localStorage の lapis_emo に '1'/'0' で強制できる */
 var EMO = (function(){
-  var KEYS = new Set(["1f300", "1f30c", "1f30f", "1f311", "1f318", "1f319", "1f31f", "1f320", "1f32b", "1f331", "1f381", "1f386", "1f387", "1f392", "1f3a7", "1f3a8", "1f3ae", "1f3af", "1f3b5", "1f3b6", "1f3b8", "1f3b9", "1f3bc", "1f3c5", "1f3c6", "1f3e0", "1f3f3", "1f446", "1f493", "1f4a5", "1f4a8", "1f4ab", "1f4c5", "1f4cb", "1f4d0", "1f4d6", "1f4da", "1f4dd", "1f4e6", "1f4f1", "1f4f2", "1f4f6", "1f50a", "1f50b", "1f514", "1f517", "1f522", "1f52d", "1f534", "1f570", "1f573", "1f5d3", "1f64c", "1f680", "1f6e0", "1f6f0", "1f6f8", "1f942", "1f9e4", "1f9e9", "1f9ed", "1fa90", "1faa2", "1faa8", "1fae5", "21a9", "23f1", "23f3", "23f8", "25b6", "2600", "2604", "267e", "2696", "2699", "26a1", "26d3", "2702", "2705", "2728", "2753", "2b50", "3030"]), LS = 'lapis_emo', NS = 'http://www.w3.org/1999/xhtml';
+  var BAD = new Set(), KEYS = new Set(["1f300", "1f30c", "1f30f", "1f311", "1f318", "1f319", "1f31f", "1f320", "1f32b", "1f331", "1f381", "1f386", "1f387", "1f392", "1f3a7", "1f3a8", "1f3ae", "1f3af", "1f3b5", "1f3b6", "1f3b8", "1f3b9", "1f3bc", "1f3c5", "1f3c6", "1f3e0", "1f3f3", "1f446", "1f493", "1f4a5", "1f4a8", "1f4ab", "1f4c5", "1f4cb", "1f4d0", "1f4d6", "1f4da", "1f4dd", "1f4e6", "1f4f1", "1f4f2", "1f4f6", "1f50a", "1f50b", "1f514", "1f517", "1f522", "1f52d", "1f534", "1f570", "1f573", "1f5d3", "1f64c", "1f680", "1f6e0", "1f6f0", "1f6f8", "1f942", "1f9e4", "1f9e9", "1f9ed", "1fa90", "1faa2", "1faa8", "1fae5", "21a9", "23f1", "23f3", "23f8", "25b6", "2600", "2604", "267e", "2696", "2699", "26a1", "26d3", "2702", "2705", "2728", "2753", "2b50", "3030"]), LS = 'lapis_emo', NS = 'http://www.w3.org/1999/xhtml';
   var ON = (function(){ try { var v = localStorage.getItem(LS); if (v) return v === '1'; } catch(e) {} if (navigator.webdriver) return false; return !/Android/i.test(navigator.userAgent); })();
   var RE = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, TEST = /\p{Extended_Pictographic}/u, IMG = new Map();
+  /* 読めなかった絵（電波がない・ファイルがない）は覚えておき、二度と絵にしない（文字に戻す→また絵にする、のくり返しで固まるのを防ぐ） */
+  function ok(k){ return KEYS.has(k) && !BAD.has(k); }
   function key(ch){ return Array.from(ch).filter(function(c){ return c !== '\uFE0F'; }).map(function(c){ return c.codePointAt(0).toString(16); }).join('_'); }
-  function img(ch){ if (!ON) return null; var k = key(ch); if (!KEYS.has(k)) return null; var im = IMG.get(k); if (!im) { im = new Image(); im.src = 'emo/' + k + '.svg'; IMG.set(k, im); } return im.complete && im.naturalWidth ? im : null; }
+  function img(ch){ if (!ON) return null; var k = key(ch); if (!ok(k)) return null; var im = IMG.get(k); if (!im) { im = new Image(); im.onerror = function(){ BAD.add(k); }; im.src = 'emo/' + k + '.svg'; IMG.set(k, im); } return im.complete && im.naturalWidth ? im : null; }
   function text(n){
     var p = n.parentNode; if (!p || p.namespaceURI !== NS || /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|TITLE|NOSCRIPT)$/.test(p.nodeName) || p.isContentEditable || !TEST.test(n.data)) return;
     var t = n.data, frag = document.createDocumentFragment(), last = 0, hit = 0;
-    t.replace(RE, function(m, off){ var k = key(m); if (!KEYS.has(k)) return m; if (off > last) frag.append(t.slice(last, off));
-      var im = document.createElement('img'); im.className = 'emo'; im.alt = m; im.draggable = false; im.onerror = function(){ im.replaceWith(m); }; im.src = 'emo/' + k + '.svg'; frag.append(im); last = off + m.length; hit = 1; return m; });
+    t.replace(RE, function(m, off){ var k = key(m); if (!ok(k)) return m; if (off > last) frag.append(t.slice(last, off));
+      var im = document.createElement('img'); im.className = 'emo'; im.alt = m; im.draggable = false; im.onerror = function(){ BAD.add(k); im.replaceWith(m); }; im.src = 'emo/' + k + '.svg'; frag.append(im); last = off + m.length; hit = 1; return m; });
     if (!hit) return; if (last < t.length) frag.append(t.slice(last)); n.replaceWith(frag);
   }
   function dom(root){
@@ -684,8 +686,10 @@ var TKCS = (function(){
 })();
 /*TKCS-END*/
 {
-const VER='0.14.1';
+const VER='0.14.2';
 const CHANGELOG=[
+  {v:'0.14.2', d:'2026-12-27', items:['🐛 電波のない所などで絵文字の絵が読めなかったとき、画面が固まることがあったのを直しました'],
+    en:['🐛 Fixed a freeze that could happen when an emoji image couldn’t load (for example, while offline)']},
   {v:'0.14.1', d:'2026-12-26', items:['📱 ゲームを開いたときに、画面がガタッと動かないようにしました'],
     en:['📱 The screen no longer jumps around when the game opens']},
   {v:'0.14.0', d:'2026-12-26', items:['🌐 英語でも遊べるようになりました。スマホの言語に合わせて日本語か英語で表示します(設定の「言語」で変えることもできます)'],
